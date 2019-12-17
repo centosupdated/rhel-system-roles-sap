@@ -1,0 +1,14 @@
+diff -up rhel-system-roles-sap-0.7.2/sap-hana-preconfigure/vars/RedHat_7.yml.me rhel-system-roles-sap-0.7.2/sap-hana-preconfigure/vars/RedHat_7.yml
+--- rhel-system-roles-sap-0.7.2/sap-hana-preconfigure/vars/RedHat_7.yml.me	2019-10-15 16:26:41.311466458 +0200
++++ rhel-system-roles-sap-0.7.2/sap-hana-preconfigure/vars/RedHat_7.yml	2019-10-15 18:48:35.470383628 +0200
+@@ -71,6 +71,10 @@ sap_hana_preconfigure_min_packages_7.6:
+ sap_hana_preconfigure_min_packages_7.7:
+         - [ 'kernel' , '3.10.0-1062.1.1.el7' ]
+ 
++##  Double check with SAP NOTE 2235581
++sap_hana_preconfigure_min_packages_7.8:
++        - [ 'kernel' , '3.10.0-1101.el7' ]
++
+ sap_hana_preconfigure_min_pkgs: "{{ lookup('vars','sap_hana_preconfigure_min_packages_' + ansible_distribution_version|string ) }}"
+ 
+ sap_hana_preconfigure_packages:
