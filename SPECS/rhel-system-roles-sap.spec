@@ -1,10 +1,10 @@
-# avoiding version conflict, set version 0.7.1 for rhel7
+# avoiding version conflict, set version 0.7.2 for rhel7
 %define upstream_vesion 2019-09-30_18-11-12
 
 Name: rhel-system-roles-sap
 Summary: System Role prepares a RHEL system for running SAP software for SAP HANA
 Version: 0.7.2
-Release: 5%{?dist}
+Release: 6%{?dist}
 License: GPLv3+
 Url: https://github.com/berndfinger
 Source0: https://than.fedorapeople.org/rhel/%{name}-%{upstream_vesion}.tar.gz
@@ -21,6 +21,9 @@ Patch2: sap-preconfig-b10e9f539263e1a2fd9222d6c52c55c7cb337130.patch
 
 # set LC_ALL=C
 Patch3: sap-hana-preconfigure-38a18c2890aa80c4562d002cc557945bdf9c5e7e.patch
+
+# set sap_hana_preconfigure_min_packages_7.9 for rhel-7.9
+Patch4: rhel-system-roles-sap-0.7.2-rhel-7.9.patch
 
 BuildArch: noarch
 Requires: uuidd
@@ -39,6 +42,7 @@ popd
 pushd sap-hana-preconfigure
 %patch3 -p1
 popd
+%patch4 -p1
 
 %build
 
@@ -68,6 +72,9 @@ cp -p sap-netweaver-preconfigure/{README.md,LICENSE} $RPM_BUILD_ROOT%{_pkgdocdir
 %{_datadir}/ansible/roles/*
 
 %changelog
+* Thu Mar 12 2020 Than Ngo <than@redhat.com> - 0.7.2-6
+- add missing sap_hana_preconfigure_min_packages_7.9
+
 * Wed Oct 16 2019 Than Ngo <than@redhat.com> - 0.7.2-5
 - always use ansible_hostname + ansible_domain instead of ansible_fqdn
 - use {{ ansible_hostname }}.{{ ansible_domain }} instead of {{ ansible_fqdn }}
