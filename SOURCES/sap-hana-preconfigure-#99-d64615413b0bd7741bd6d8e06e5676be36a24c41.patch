@@ -1,0 +1,37 @@
+commit d64615413b0bd7741bd6d8e06e5676be36a24c41
+Author: Bernd Finger <bfinger@redhat.com>
+Date:   Fri Jun 19 20:10:41 2020 +0200
+
+    Show also the install status of the IBM tools
+
+diff --git a/tasks/RedHat/installation.yml b/tasks/RedHat/installation.yml
+index 9ba248c..fcacce6 100644
+--- a/tasks/RedHat/installation.yml
++++ b/tasks/RedHat/installation.yml
+@@ -47,6 +47,7 @@
+   register: result
+   ignore_errors: True
+   changed_when: false
++
+ - debug:
+     var: result.results
+ 
+@@ -69,6 +70,18 @@
+     name: "{{ __sap_hana_preconfigure_required_ppc64le }}"
+   when: ansible_architecture == "ppc64le" 
+ 
++- name: Get status of installed IBM Tools
++  yum:
++    name: "{{ __sap_hana_preconfigure_required_ppc64le }}"
++  register: ibm_result
++  ignore_errors: True
++  changed_when: false
++  when: ansible_architecture == "ppc64le" 
++
++- debug:
++    var: ibm_result.results
++  when: ansible_architecture == "ppc64le" 
++
+ - name: Ensure minimum packages are installed
+   block:
+   - name: Gather package facts

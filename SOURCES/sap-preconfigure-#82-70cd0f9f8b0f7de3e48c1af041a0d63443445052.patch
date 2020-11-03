@@ -1,0 +1,34 @@
+commit 70cd0f9f8b0f7de3e48c1af041a0d63443445052
+Author: Bernd Finger <bfinger@redhat.com>
+Date:   Thu Jun 25 18:26:30 2020 +0200
+
+    use strings instead of int in sysctl module
+
+diff --git a/tasks/sapnote/2002167/04-linux-kernel-parameters.yml b/tasks/sapnote/2002167/04-linux-kernel-parameters.yml
+index e5625fb..560edde 100644
+--- a/tasks/sapnote/2002167/04-linux-kernel-parameters.yml
++++ b/tasks/sapnote/2002167/04-linux-kernel-parameters.yml
+@@ -14,8 +14,8 @@
+     sysctl_set: yes
+     reload: yes
+   with_items:
+-    - { name: kernel.sem, value: "1250 256000 100 1024" }
+-    - { name: vm.max_map_count, value: 2000000 }
++    - { name: kernel.sem, value: '1250 256000 100 1024' }
++    - { name: vm.max_map_count, value: '2000000' }
+   loop_control:
+     loop_var: line_item
+ 
+diff --git a/tasks/sapnote/2772999/08-configure-linux-kernel-parameters.yml b/tasks/sapnote/2772999/08-configure-linux-kernel-parameters.yml
+index 6c53b0a..2b7d50b 100644
+--- a/tasks/sapnote/2772999/08-configure-linux-kernel-parameters.yml
++++ b/tasks/sapnote/2772999/08-configure-linux-kernel-parameters.yml
+@@ -9,7 +9,7 @@
+   sysctl:
+     sysctl_file: /etc/sysctl.d/sap.conf
+     name: vm.max_map_count
+-    value: 2147483647
++    value: '2147483647'
+     state: present
+     sysctl_set: yes
+     reload: yes

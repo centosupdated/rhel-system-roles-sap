@@ -1,1 +1,3 @@
-SOURCES/rhel-system-roles-sap-2019-09-30_18-11-12.tar.gz
+SOURCES/sap-hana-preconfigure.tar.gz
+SOURCES/sap-netweaver-preconfigure.tar.gz
+SOURCES/sap-preconfigure.tar.gz
