@@ -1,0 +1,12 @@
+diff -up sap-hana-preconfigure/tasks/sapnote/2009879.yml.me sap-hana-preconfigure/tasks/sapnote/2009879.yml
+--- sap-hana-preconfigure/tasks/sapnote/2009879.yml.me	2021-01-25 13:42:41.540911701 +0100
++++ sap-hana-preconfigure/tasks/sapnote/2009879.yml	2021-01-25 13:42:30.936782981 +0100
+@@ -20,7 +20,7 @@
+   ignore_errors: true
+ 
+ - name: Output warning
+-  debug:
++  fail:
+     msg: "We could not recognize the correct RHEL repositories for SAP HANA. Please make sure you the proper EUS or E4S repositories available."
+   when: 
+     - sap_hana_preconfigure_register_eus.stdout != "2" 

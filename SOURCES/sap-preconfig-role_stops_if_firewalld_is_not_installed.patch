@@ -1,0 +1,50 @@
+diff -up sap-preconfigure/tasks/configuration.yml.me sap-preconfigure/tasks/configuration.yml
+--- sap-preconfigure/tasks/configuration.yml.me	2020-11-02 05:32:01.102811179 -0500
++++ sap-preconfigure/tasks/configuration.yml	2020-11-02 05:33:01.768811179 -0500
+@@ -5,6 +5,11 @@
+   debug: 
+     var: sap_preconfigure_sapnotes | difference([''])
+ 
++# SAP note 2772999 disables firewalld, we want to check if it is installed
++- name: Gather facts about install packages
++  package_facts:
++    manager: auto
++
+ - name: include configuration actions for required sapnotes 
+   include_tasks: "sapnote/{{ item }}.yml"
+   with_items: "{{ sap_preconfigure_sapnotes | difference(['']) }}"
+diff -up sap-preconfigure/tasks/sapnote/2002167/02-configuration-changes.yml.me sap-preconfigure/tasks/sapnote/2002167/02-configuration-changes.yml
+--- sap-preconfigure/tasks/sapnote/2002167/02-configuration-changes.yml.me	2020-11-02 05:33:26.554811179 -0500
++++ sap-preconfigure/tasks/sapnote/2002167/02-configuration-changes.yml	2020-11-02 05:34:05.770811179 -0500
+@@ -10,13 +10,7 @@
+     name: firewalld
+     state: stopped
+     enabled: no
+-
+-- name: Get status of firewalld
+-  command: bash -lc "systemctl status firewalld"
+-  register: command_result
+-  ignore_errors: True
+-- debug:
+-    var: command_result.stdout_lines, command_result.stderr_lines
++  when: "'firewalld' in ansible_facts.packages"
+ 
+ - debug:
+     msg: "SAP note 2002167 Step 2b: Configure SELinux"
+diff -up sap-preconfigure/tasks/sapnote/2772999/05-configure-firewall.yml.me sap-preconfigure/tasks/sapnote/2772999/05-configure-firewall.yml
+--- sap-preconfigure/tasks/sapnote/2772999/05-configure-firewall.yml.me	2020-11-02 05:34:26.859811179 -0500
++++ sap-preconfigure/tasks/sapnote/2772999/05-configure-firewall.yml	2020-11-02 05:35:13.420811179 -0500
+@@ -10,12 +10,5 @@
+     name: firewalld
+     state: stopped
+     enabled: no
+-
+-- name: Get status of firewalld
+-  command: bash -lc "systemctl status firewalld"
+-  register: command_result
+-  ignore_errors: True
+-- debug:
+-    var: command_result.stdout_lines, command_result.stderr_lines
+-
++  when: "'firewalld' in ansible_facts.packages"
+ ...

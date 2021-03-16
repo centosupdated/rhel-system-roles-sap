@@ -1,0 +1,17 @@
+diff -up sap-hana-preconfigure/tasks/RedHat/generic/disable-firewall.yml.me sap-hana-preconfigure/tasks/RedHat/generic/disable-firewall.yml
+--- sap-hana-preconfigure/tasks/RedHat/generic/disable-firewall.yml.me	2020-11-02 05:37:19.896811179 -0500
++++ sap-hana-preconfigure/tasks/RedHat/generic/disable-firewall.yml	2020-11-02 05:38:19.445811179 -0500
+@@ -5,12 +5,6 @@
+     name: firewalld
+     state: stopped
+     enabled: no
+-
+-- name: Get status of firewalld
+-  command: bash -lc "systemctl status firewalld"
+-  register: command_result
+-  ignore_errors: True
+-- debug:
+-    var: command_result.stdout_lines, command_result.stderr_lines
++  when: "'firewalld' in ansible_facts.packages"
+ 
+ ...
