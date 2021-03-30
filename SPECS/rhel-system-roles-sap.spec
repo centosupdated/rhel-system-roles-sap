@@ -1,30 +1,15 @@
-# avoiding version conflict, set version 2.0.0 for rhel8
-%define upstream_vesion 2020-06-08
-
 Name: rhel-system-roles-sap
 Summary: System Roles to configure RHEL for running SAP NetWeaver- or SAP HANA-based products
-Version: 2.0.0
+Version: 3.0.1
 Release: 2%{?dist}
 License: GPLv3+
 Url: https://github.com/berndfinger
-Source0: https://github.com/berndfinger/sap-preconfigure/releases/download/2.0.0/sap-preconfigure.tar.gz
-Source1: https://github.com/berndfinger/sap-hana-preconfigure/releases/download/2.0.0/sap-hana-preconfigure.tar.gz
-Source2: https://github.com/berndfinger/sap-netweaver-preconfigure/releases/download/2.0.0/sap-netweaver-preconfigure.tar.gz
-# git diff 2cbfd65fcc4988db4e9bc86bbf738217fe75bf49, fix 3 issues
-#  - firewalld installation state detection not working
-#  - File /etc/init.d/boot.local should have permissions of 0755 (configure-epb.yml)
-#  - ask disable-firewall.yml in 2009879_7.yml also needs single step execution support
-Patch0: sap-hana-preconfigure-2.0.0.patch
-# for fixes for #78, #79, #81, #82, #94-#97, #99, #101-#102
-Patch1: sap-hana-preconfigure-#95-#96-c11288a8354bf14f665e2ec92ff6b49f6828edfc.patch
-Patch2: sap-hana-preconfigure-#94-#97-ecb7c33e9a8eddb633189d332683309d398fd54f.patch
-Patch3: sap-hana-preconfigure-#99-d64615413b0bd7741bd6d8e06e5676be36a24c41.patch
-Patch4: sap-hana-preconfigure-#101-063273dd09715cfcf69bcf3c1f4347225028ba70.patch
-Patch5: sap-hana-preconfigure-#102-a622092d5063c2fb0d7996775521a52549e3a65a.patch
-Patch6: sap-preconfigure-#78-db645e39a38070ac0b3fe9f2f447d60e6eedac4a.patch
-Patch7: sap-preconfigure-#79-b056297b1e54662773d9b63850fdae34d2606fa1.patch
-Patch8: sap-preconfigure-#81-6be65f40569044307bbf41038b766ff571a08025.patch
-Patch9: sap-preconfigure-#82-70cd0f9f8b0f7de3e48c1af041a0d63443445052.patch
+Source0: https://github.com/berndfinger/sap-preconfigure/releases/download/3.0.1/sap-preconfigure.tar.gz
+Source1: https://github.com/berndfinger/sap-hana-preconfigure/releases/download/3.0.1/sap-hana-preconfigure.tar.gz
+Source2: https://github.com/berndfinger/sap-netweaver-preconfigure/releases/download/3.0.1/sap-netweaver-preconfigure.tar.gz
+# patches 0-49 for sap-preconfigure
+# patches 50-99 for sap-hana-preconfigure
+# patches 100-149 for sap-netweaver-preconfigur
 
 BuildArch: noarch
 Requires: uuidd
@@ -35,37 +20,23 @@ to applicable SAP notes so that any SAP software can be installed.
 
 %prep
 %setup -q -T -c -n %{name}-%{version} -a 0 -a 1 -a 2
-pushd sap-hana-preconfigure
-%patch0 -p1
-%patch1 -p1
-%patch2 -p1
-%patch3 -p1
-%patch4 -p1
-%patch5 -p1
-popd
-pushd sap-preconfigure
-%patch6 -p1
-%patch7 -p1
-%patch8 -p1
-%patch9 -p1
-popd
 
 # remove all SLES stuff
-rm -r sap-hana-preconfigure/tasks/SLES
-rm -r sap-hana-preconfigure/tasks/SLES15
-rm -r sap-hana-preconfigure/tasks/sapnote/1275776 # SLES - sapconf, saptune, etc
-rm -r sap-hana-preconfigure/tasks/sapnote/1944799 # SLES - HANA install and config guidelines
-rm -r sap-hana-preconfigure/tasks/sapnote/2578899 # SLES 15 - installation
-rm -r sap-hana-preconfigure/tasks/sapnote/2684254 # SLES 15 - OS settings for HANA
-rm sap-hana-preconfigure/vars/SLES_15.yml
+rm -rf sap-hana-preconfigure/tasks/SLES
+rm -rf sap-hana-preconfigure/tasks/SLES15
+rm -rf sap-hana-preconfigure/tasks/sapnote/1275776  # SLES - sapconf, saptune, etc
+rm -rf sap-hana-preconfigure/tasks/sapnote/1944799* # SLES - HANA install and config guidelines
+rm -rf sap-hana-preconfigure/tasks/sapnote/2578899  # SLES 15 - installation
+rm -rf sap-hana-preconfigure/tasks/sapnote/2684254  # SLES 15 - OS settings for HANA
+rm -f sap-hana-preconfigure/vars/SLES_15.yml
 
 # remove all RHEL 6 stuff
-rm sap-hana-preconfigure/tasks/sapnote/2013638.yml # RHEL 6.5 - OS settings
-rm sap-hana-preconfigure/tasks/sapnote/2136965.yml # RHEL 6.6 - OS settings
-rm sap-hana-preconfigure/tasks/sapnote/2247020.yml # RHEL 6.7 - OS settings
-rm sap-hana-preconfigure/vars/RedHat_6.5.yml
-rm sap-hana-preconfigure/vars/RedHat_6.6.yml
-rm sap-hana-preconfigure/vars/RedHat_6.7.yml
+rm -f sap-hana-preconfigure/tasks/sapnote/2013638.yml # RHEL 6.5 - OS settings
+rm -f sap-hana-preconfigure/tasks/sapnote/2136965.yml # RHEL 6.6 - OS settings
+rm -f sap-hana-preconfigure/tasks/sapnote/2247020.yml # RHEL 6.7 - OS settings
+rm -f sap-hana-preconfigure/vars/RedHat_6.5.yml
+rm -f sap-hana-preconfigure/vars/RedHat_6.6.yml
+rm -f sap-hana-preconfigure/vars/RedHat_6.7.yml
 
 %build
 
@@ -95,6 +66,34 @@ cp -p sap-netweaver-preconfigure/{README.md,LICENSE} $RPM_BUILD_ROOT%{_pkgdocdir
 %{_datadir}/ansible/roles/*
 
 %changelog
+* Thu Feb 18 2021 Than Ngo <than@redhat.com> - 3.0.1-2
+- Related: #1891642, update sap-hana-preconfigure 3.0.1 and fixed Urls
+
+* Thu Feb 18 2021 Than Ngo <than@redhat.com> - 3.0.1-1
+- Related: #1891642, rebase to 3.0.1
+
+* Mon Feb 15 2021 Than Ngo <than@redhat.com> - 3.0.0-2
+- Related: #1891642, more fixes #145, #148, #149, #150 #147
+
+* Thu Jan 28 2021 Than Ngo <than@redhat.com> - 3.0.0-1
+- Resolves: #1891638, bug fixes
+- Resolves: #1891642, new features
+
+* Mon Sep 21 2020 Than Ngo <than@redhat.com> - 2.0.0-7
+- Related: #1867027, fix #119
+
+* Thu Aug 20 2020 Than Ngo <than@redhat.com> - 2.0.0-6
+- Related: #1867027, fix #92
+
+* Fri Aug 07 2020 Than Ngo <than@redhat.com> - 2.0.0-5
+- Resolves: #1867027, more fixes for #89, #109, #110, #111, #112, #113, #114, #116
+
+* Tue Jul 21 2020 Than Ngo <than@redhat.com> - 2.0.0-4
+- Related: #1844190, more fixes for #84, #85, #86, #88, #98, #104, #105, #107
+
+* Fri Jul 03 2020 Than Ngo <than@redhat.com> - 2.0.0-3
+- Related: #1844190, drop 1944799.yml
+
 * Mon Jun 29 2020 Than Ngo <than@redhat.com> - 2.0.0-2
 - Related: #1844190, more fixes for #78, #79, #81, #82, #94-#97, #99, #101-#102
 
