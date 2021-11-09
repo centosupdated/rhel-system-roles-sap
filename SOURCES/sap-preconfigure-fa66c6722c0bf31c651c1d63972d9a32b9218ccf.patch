@@ -1,0 +1,39 @@
+commit fa66c6722c0bf31c651c1d63972d9a32b9218ccf
+Author: Bernd Finger <bfinger@redhat.com>
+Date:   Mon Aug 30 22:10:49 2021 +0200
+
+    do not use yum option "--nobest" on RHEL 7
+
+diff --git a/tasks/installation.yml b/tasks/installation.yml
+index 096c993..ac63e9f 100644
+--- a/tasks/installation.yml
++++ b/tasks/installation.yml
+@@ -1,12 +1,25 @@
+ ---
+ 
+-- name: Ensure required package groups are installed
+-# Note: We cannot use the package module here as this will do a default group install,
+-#   which could lead to unwanted package upgrades. See bug 1983749.
++- name: Ensure required package groups are installed, RHEL 7
++  command: yum install "{{ sap_preconfigure_packagegroups|join('')|quote }}" -y
++  args:
++    warn: false
++  register: __sap_preconfigure_register_yum_group_install
++  when:
++    - ansible_os_family == 'RedHat'
++    - ansible_distribution_major_version == '7'
++
++- name: Ensure required package groups are installed, RHEL 8 and later
++# Note: We want to avoid unwanted package upgrades, see bug 1983749.
+   command: yum install "{{ sap_preconfigure_packagegroups|join('')|quote }}" --nobest --exclude="kernel*" -y
+   args:
+     warn: false
+   register: __sap_preconfigure_register_yum_group_install
++  when:
++    - ansible_os_family == 'RedHat'
++    - (ansible_distribution_major_version == '8' or
++         ansible_distribution_major_version == '9'
++      )
+ 
+ - debug:
+     var: __sap_preconfigure_register_yum_group_install
