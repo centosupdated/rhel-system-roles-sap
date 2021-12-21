@@ -23,10 +23,15 @@
 %global collection_name linux
 %endif
 
-%global mainid ec364d2e0bd422b69f34871a1188114f368097a0
-%global gitcommit_sap 9bed558b55cedc8939f6b3d4436436a6aaaf095c
-%global gitcommit_sap_hana 9f22b540bc41e2d10fbc1250b36a7ef08129feb2
-%global gitcommit_sap_netweaver 337ba5580ba862e1adac59dcda8a126cdf561225
+# collection_version has to be increased by every rebuild
+# otherwise, it cannot be uploaded to Automation Hub and Galaxy
+# due to version conflict
+%define collection_version 3.1.4
+
+%global mainid 411f58b0e8da72cd69827d6ed30d8925bea5cb23
+%global gitcommit_sap d065073dca5617292d768ea0e044994653f84667
+%global gitcommit_sap_hana 083387e3af7f4eba1b3b9eabeaaf0bf66c97a96b
+%global gitcommit_sap_netweaver bf771416116b670ccf17f8e289adbe14df20208b
 %global rolename1 sap-preconfigure
 %global rolename2 sap-hana-preconfigure
 %global rolename3 sap-netweaver-preconfigure
@@ -35,7 +40,7 @@
 Name: %{package_name}
 Summary: System Roles to configure RHEL for running SAP NetWeaver- or SAP HANA-based products
 Version: 3.1.1
-Release: 6%{?dist}
+Release: 9%{?dist}
 License: GPLv3+
 Url: https://github.com/berndfinger
 Source0: https://github.com/linux-system-roles/auto-maintenance/archive/%{mainid}/auto-maintenance-%{mainid}.tar.gz
@@ -45,16 +50,9 @@ Source3: https://github.com/berndfinger/sap-netweaver-preconfigure/archive/%{git
 Source4: README.md
 Source5: galaxy.yml
 # patches 0-49 for sap-preconfigure
-Patch1: sap-preconfigure-69de334fecbce65506bbea15b1b9bcd643528352.patch
-Patch2: sap-preconfigure-fa66c6722c0bf31c651c1d63972d9a32b9218ccf.patch
-Patch3: sap-preconfigure-62908fd7a79a4ef0d38ce2e48bca5970eb0f2304.patch
 # patches 50-99 for sap-hana-preconfigure
 Patch50: sap-hana-preconfigure-md2html-error.patch
-Patch51: sap-hana-preconfigure-f30be1952fe55cc4a5e153bfd13863f527643d40.patch
-Patch52: sap-hana-preconfigure-61b366bb366f1dca0684d00f7cbf4563f71630e6.patch
-Patch53: sap-hana-preconfigure-2557f321ab86bba4cbf463eaf69df8d1bb3a2261.patch
 # patches 100-149 for sap-netweaver-preconfigur
-Patch100: sap-netweaver-preconfigure-rhel9.patch
 
 BuildArch: noarch
 
@@ -86,10 +84,8 @@ Requires: python-netaddr
 BuildRequires: ansible >= 2.9.10
 %endif
 
-%global collection_version %{version}
-
 %if %{undefined __ansible_provides}
-Provides: ansible-collection(%{collection_namespace}.%{collection_name}) = %{collection_version}
+Provides: ansible-collection(%{collection_namespace}.%{collection_name}) = %{version}
 %endif
 # be compatible with the usual Fedora Provides:
 Provides: ansible-collection-%{collection_namespace}-%{collection_name} = %{version}-%{release}
@@ -109,7 +105,7 @@ Provides: ansible-collection-%{collection_namespace}-%{collection_name} = %{vers
 # Simply copy everything instead of galaxy-installing the built artifact.
 %define ansible_collection_install() mkdir -p %{buildroot}%{ansible_collection_files}; cp -a . %{buildroot}%{ansible_collection_files}/%{collection_name}/
 %else
-%define ansible_collection_install() ansible-galaxy collection install -n -p %{buildroot}%{_datadir}/ansible/collections %{collection_namespace}-%{collection_name}-%{version}.tar.gz
+%define ansible_collection_install() ansible-galaxy collection install -n -p %{buildroot}%{_datadir}/ansible/collections %{collection_namespace}-%{collection_name}-%{collection_version}.tar.gz
 %endif
 %endif
 
@@ -122,7 +118,7 @@ to applicable SAP notes so that any SAP software can be installed.
 Summary: Collection artifact to import to Automation Hub / Ansible Galaxy
 
 %description collection-artifact
-Collection artifact for %{name}. This package contains %{collection_namespace}-%{collection_name}-%{version}.tar.gz
+Collection artifact for %{name}. This package contains %{collection_namespace}-%{collection_name}-%{collection_version}.tar.gz
 %endif
 
 %prep
@@ -136,22 +132,16 @@ mv sap-netweaver-preconfigure-%{gitcommit_sap_netweaver} sap-netweaver-preconfig
 # cp own galaxy.yml and rename the collection name correctly for Automation Hub and Galaxy
 mkdir .collections
 cp %{SOURCE5} galaxy.yml
-sed -i -e 's|name: rhel|name: %{collection_name}|' galaxy.yml
-
+sed -i -e "s|name: rhel|name: %{collection_name}|" galaxy.yml
+# add correct version for Automation Hub and Galaxy
+sed -i -e "s|version: 3.1.1|version: %{collection_version}|" galaxy.yml
 
 pushd sap-preconfigure
-%patch1 -p1
-%patch2 -p1
-%patch3 -p1
 popd
 pushd sap-hana-preconfigure
 %patch50 -p1
-%patch51 -p1
-%patch52 -p1
-%patch53 -p1
 popd
 pushd sap-netweaver-preconfigure
-%patch100 -p1
 popd
 
 # remove git stuff
@@ -206,8 +196,7 @@ done
 # removing dot files/dirs
 rm -rf .collections/ansible_collections/%{collection_namespace}/%{collection_name}/.[A-Za-z]*
 
-cp -p galaxy.yml lsr_role2collection/.ansible-lint \
-    .collections/ansible_collections/%{collection_namespace}/%{collection_name}
+cp -p galaxy.yml .collections/ansible_collections/%{collection_namespace}/%{collection_name}
 
 # build collection file
 cd .collections/ansible_collections/%{collection_namespace}/%{collection_name}/
@@ -233,10 +222,7 @@ popd
 %if %{with collection_artifact}
 # Copy collection artifact to /usr/share/ansible/collections/ for collection-artifact
 pushd .collections/ansible_collections/%{collection_namespace}/%{collection_name}/
-if [ -f %{collection_namespace}-%{collection_name}-%{version}.tar.gz ]; then
-    mv %{collection_namespace}-%{collection_name}-%{version}.tar.gz \
-       $RPM_BUILD_ROOT%{_datadir}/ansible/collections/
-fi
+mv %{collection_namespace}-%{collection_name}-%{collection_version}.tar.gz $RPM_BUILD_ROOT%{_datadir}/ansible/collections/
 popd
 %endif
 
@@ -254,10 +240,16 @@ popd
 
 %if %{with collection_artifact}
 %files collection-artifact
-%{_datadir}/ansible/collections/%{collection_namespace}-%{collection_name}-%{version}.tar.gz
+%{_datadir}/ansible/collections/%{collection_namespace}-%{collection_name}-%{collection_version}.tar.gz
 %endif
 
 %changelog
+* Fri Dec 03 2021 Than Ngo <than@redhat.com> - 3.1.1-9
+- Related: #2028052, increase release to avoid update conflict
+
+* Fri Dec 03 2021 Than Ngo <than@redhat.com> - 3.1.1-7
+- Resolves: #2028052, backport recent changes
+
 * Wed Sep 08 2021 Than Ngo <than@redhat.com> - 3.1.1-6
 - set min kernel version for RHEL 8.4 x86_64
 - use grubby for setting tsx=on
