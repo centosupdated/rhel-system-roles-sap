@@ -26,12 +26,12 @@
 # collection_version has to be increased by every rebuild
 # otherwise, it cannot be uploaded to Automation Hub and Galaxy
 # due to version conflict
-%define collection_version 3.1.3
+%define collection_version 3.1.4
 
 %global mainid 411f58b0e8da72cd69827d6ed30d8925bea5cb23
-%global gitcommit_sap ba8714a7683ace6172b8b1cf787a9699fbe2b24c
-%global gitcommit_sap_hana b6a188c4f29c185da7cc68704b83e0a447563496
-%global gitcommit_sap_netweaver 34f6dc9421cfa6af951c9b8f2315f1b52bd75e0a
+%global gitcommit_sap d065073dca5617292d768ea0e044994653f84667
+%global gitcommit_sap_hana 083387e3af7f4eba1b3b9eabeaaf0bf66c97a96b
+%global gitcommit_sap_netweaver bf771416116b670ccf17f8e289adbe14df20208b
 %global rolename1 sap-preconfigure
 %global rolename2 sap-hana-preconfigure
 %global rolename3 sap-netweaver-preconfigure
@@ -40,7 +40,7 @@
 Name: %{package_name}
 Summary: System Roles to configure RHEL for running SAP NetWeaver- or SAP HANA-based products
 Version: 3.1.1
-Release: 14%{?dist}
+Release: 15%{?dist}
 License: GPLv3+
 Url: https://github.com/berndfinger
 Source0: https://github.com/linux-system-roles/auto-maintenance/archive/%{mainid}/auto-maintenance-%{mainid}.tar.gz
@@ -244,6 +244,9 @@ popd
 %endif
 
 %changelog
+* Fri Dec 03 2021 Than Ngo <than@redhat.com> - 3.1.1-15
+- Related: #2021579, ansible-lint cleanup
+
 * Tue Nov 16 2021 Than Ngo <than@redhat.com> - 3.1.1-14
 - Resolves: #2021579, ansible-lint cleanup
 
