@@ -14,23 +14,22 @@
 %bcond_with html
 %endif
 
-%global collection_namespace sap-linuxlab
-
+%global collection_name sap_install
 %if 0%{?rhel}
 %define package_name rhel-system-roles-sap
-%global collection_name rhel
+%global collection_namespace redhat
 %else
 %define package_name linux-system-roles-sap
-%global collection_name community
+%global collection_namespace community
 %endif
 
 # collection_version has to be increased by every rebuild
 # otherwise, it cannot be uploaded to Automation Hub and Galaxy
 # due to version conflict
-%define collection_version 3.2.0
+%define collection_version 1.0.2
 
-%global mainid d64d1be7904aa8f279b117da6f2a31b3d4b6e43e
-%global commit_id_sap_install 7956ecd9bd289c608f6e5c0d51c5139ae9a6d349
+%global mainid e2a233f5a0cb68363798bf014b16552cca681bd0
+%global commit_id_sap_install 57211739079e4ef37f51c45c30ea071c0956ad32
 %global rolename1 sap_general_preconfigure
 %global rolename2 sap_hana_preconfigure
 %global rolename3 sap_netweaver_preconfigure
@@ -41,11 +40,11 @@
 Name: %{package_name}
 Summary: System Roles to configure RHEL for running SAP NetWeaver- or SAP HANA-based products
 Version: 3.2.0
-Release: 1%{?dist}
+Release: 3%{?dist}
 License: GPLv3+
-Url: https://github.com/sap-linuxlab/community.sap_install
+Url: https://github.com/berndfinger/community.sap_install
 Source0: https://github.com/linux-system-roles/auto-maintenance/archive/%{mainid}/auto-maintenance-%{mainid}.tar.gz
-Source1: https://github.com/sap-linuxlab/%{github_repo_sap_install}archive/%{github_repo_sap_install}/%{github_repo_sap_install}-%{commit_id_sap_install}.tar.gz
+Source1: https://github.com/berndfinger/%{github_repo_sap_install}/archive/%{commit_id_sap_install}/%{github_repo_sap_install}-%{commit_id_sap_install}.tar.gz
 Source4: README.md
 Source5: galaxy.yml
 # patches 0-49 for sap-preconfigure
@@ -89,23 +88,19 @@ Provides: ansible-collection(%{collection_namespace}.%{collection_name}) = %{ver
 # be compatible with the usual Fedora Provides:
 Provides: ansible-collection-%{collection_namespace}-%{collection_name} = %{version}-%{release}
 
+%if 0%{?fedora} || 0%{?rhel} >= 8
 %{!?ansible_collection_files:%define ansible_collection_files %{_datadir}/ansible/collections/ansible_collections/%{collection_namespace}/}
-%if %{undefined ansible_collection_build}
-%if %{without ansible}
-# Empty command. We don't have ansible-galaxy.
-%define ansible_collection_build() :
 %else
-%define ansible_collection_build() ansible-galaxy collection build
+%if %{?ansible_collection_files:0}%{!?ansible_collection_files:1}
+%define ansible_collection_files %{_datadir}/ansible/collections/ansible_collections/%{collection_namespace}/
 %endif
 %endif
 
-%if %{undefined ansible_collection_install}
+
 %if %{without ansible}
-# Simply copy everything instead of galaxy-installing the built artifact.
-%define ansible_collection_install() mkdir -p %{buildroot}%{ansible_collection_files}; cp -a . %{buildroot}%{ansible_collection_files}/%{collection_name}/
+%define ansible_collection_build_install() tar -cf %{_tmppath}/%{collection_namespace}-%{collection_name}-%{collection_version}.tar.gz .; mkdir -p %{buildroot}%{ansible_collection_files}%{collection_name}; (cd %{buildroot}%{ansible_collection_files}%{collection_name}; tar -xf %{_tmppath}/%{collection_namespace}-%{collection_name}-%{collection_version}.tar.gz)
 %else
-%define ansible_collection_install() ansible-galaxy collection install -n -p %{buildroot}%{_datadir}/ansible/collections %{collection_namespace}-%{collection_name}-%{collection_version}.tar.gz
-%endif
+%define ansible_collection_build_install() ansible-galaxy collection build; ansible-galaxy collection install -n -p %{buildroot}%{_datadir}/ansible/collections %{collection_namespace}-%{collection_name}-%{collection_version}.tar.gz
 %endif
 
 %description
@@ -126,9 +121,9 @@ Collection artifact for %{name}. This package contains %{collection_namespace}-%
 # cp own galaxy.yml and rename the collection name correctly for Automation Hub and Galaxy
 mkdir .collections
 cp %{SOURCE5} galaxy.yml
-sed -i -e "s|name: rhel|name: %{collection_name}|" galaxy.yml
+sed -i -e "s|namespace: redhat|namespace: %{collection_namespace}|" galaxy.yml
 # add correct version for Automation Hub and Galaxy
-sed -i -e "s|version: 3.1.1|version: %{collection_version}|" galaxy.yml
+sed -i -e "s|version: 1.0.0|version: %{collection_version}|" galaxy.yml
 
 pushd %{github_repo_sap_install}-%{commit_id_sap_install}/roles/sap_hana_preconfigure
 %patch50 -p1
@@ -188,10 +183,6 @@ rm -rf .collections/ansible_collections/%{collection_namespace}/%{collection_nam
 
 cp -p galaxy.yml .collections/ansible_collections/%{collection_namespace}/%{collection_name}
 
-# build collection file
-cd .collections/ansible_collections/%{collection_namespace}/%{collection_name}/
-%ansible_collection_build
-
 %install
 mkdir -p $RPM_BUILD_ROOT%{_datadir}/ansible/roles \
          $RPM_BUILD_ROOT%{_pkgdocdir}/sap_hana_preconfigure \
@@ -208,7 +199,7 @@ popd
 
 # install collection files
 pushd .collections/ansible_collections/%{collection_namespace}/%{collection_name}/
-%ansible_collection_install
+%ansible_collection_build_install
 popd
 
 # install collection_artifact
@@ -238,6 +229,12 @@ popd
 %endif
 
 %changelog
+* Sun Mar 13 2022 Than Ngo <than@redhat.com> - 3.2.0-3
+- Related: #2047282, new rebase
+
+* Tue Feb 22 2022 Than Ngo <than@redhat.com> - 3.2.0-2
+- Related: #2047282, new rebase, fixed collection basename
+
 * Mon Jan 31 2022 Than Ngo <than@redhat.com> - 3.2.0-1
 - Resolves: #2047282, Rebase to new upstream org sap-linuxlab
 
