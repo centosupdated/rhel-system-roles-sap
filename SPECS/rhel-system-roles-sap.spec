@@ -40,7 +40,7 @@
 Name: %{package_name}
 Summary: System Roles to configure RHEL for running SAP NetWeaver- or SAP HANA-based products
 Version: 3.1.1
-Release: 9%{?dist}
+Release: 10%{?dist}
 License: GPLv3+
 Url: https://github.com/berndfinger
 Source0: https://github.com/linux-system-roles/auto-maintenance/archive/%{mainid}/auto-maintenance-%{mainid}.tar.gz
@@ -244,11 +244,14 @@ popd
 %endif
 
 %changelog
-* Fri Dec 03 2021 Than Ngo <than@redhat.com> - 3.1.1-9
-- Related: #2028052, increase release to avoid update conflict
+* Fri Dec 03 2021 Than Ngo <than@redhat.com> - 3.1.1-10
+- Related: #2016858, increase release to avoid update conflict
 
-* Fri Dec 03 2021 Than Ngo <than@redhat.com> - 3.1.1-7
-- Resolves: #2028052, backport recent changes
+* Fri Dec 03 2021 Than Ngo <than@redhat.com> - 3.1.1-8
+- Related: #2016858, rebase
+
+* Tue Nov 16 2021 Than Ngo <than@redhat.com> - 3.1.1-7
+- Resolves: #2016858, ansible-lint cleanup
 
 * Wed Sep 08 2021 Than Ngo <than@redhat.com> - 3.1.1-6
 - set min kernel version for RHEL 8.4 x86_64
