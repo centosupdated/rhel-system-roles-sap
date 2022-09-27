@@ -6,7 +6,7 @@
 
 %bcond_with collection_artifact
 
-%if 0%{?fedora} || 0%{?rhel} >= 8
+%if 0%{?fedora} || 0%{?rhel} > 8
 %bcond_without html
 %else
 # pandoc is not supported in rhel 7 and older,
@@ -26,31 +26,45 @@
 # collection_version has to be increased by every rebuild
 # otherwise, it cannot be uploaded to Automation Hub and Galaxy
 # due to version conflict
-%define collection_version 1.0.2
+%define collection_version 1.1.1
 
 %global mainid e2a233f5a0cb68363798bf014b16552cca681bd0
-%global commit_id_sap_install 57211739079e4ef37f51c45c30ea071c0956ad32
+%global commit_id_sap_install a2c6785d02092bb9142d9f2c170ad4b097d1af2f
 %global rolename1 sap_general_preconfigure
 %global rolename2 sap_hana_preconfigure
 %global rolename3 sap_netweaver_preconfigure
 %global rolename4 sap_hana_install
+%global rolename5 sap_ha_set_hana
+%global rolename6 sap_ha_set_netweaver
+%global rolename7 sap_hostagent
+%global rolename8 sap_install_media_detect
+%global rolename9 sap_storage
+%global rolename10 sap_swpm
+%global rolename11 sap_ha_install_hana_hsr
+%global rolename12 sap_ha_prepare_pacemaker
+%global rolename13 sap_ha_install_pacemaker
 %global src_owner linux-system-roles
 %global github_repo_sap_install community.sap_install
+%global rolename_rhel %{rolename1} %{rolename2} %{rolename3} %{rolename4} %{rolename5} %{rolename11} %{rolename12} %{rolename13}
+%global rolename_community %{rolename_rhel} %{rolename1} %{rolename6} %{rolename7} %{rolename8} %{rolename9} %{rolename10}
+%if 0%{?fedora}
+%global rolenames %{rolename_community}
+%else
+%global rolenames %{rolename_rhel}
+%endif
 
 Name: %{package_name}
 Summary: System Roles to configure RHEL for running SAP NetWeaver- or SAP HANA-based products
-Version: 3.2.0
+Version: 3.3.0
 Release: 3%{?dist}
 License: GPLv3+
 Url: https://github.com/berndfinger/community.sap_install
 Source0: https://github.com/linux-system-roles/auto-maintenance/archive/%{mainid}/auto-maintenance-%{mainid}.tar.gz
 Source1: https://github.com/berndfinger/%{github_repo_sap_install}/archive/%{commit_id_sap_install}/%{github_repo_sap_install}-%{commit_id_sap_install}.tar.gz
-Source4: README.md
-Source5: galaxy.yml
-# patches 0-49 for sap-preconfigure
-# patches 50-99 for sap-hana-preconfigure
-Patch50: sap-hana-preconfigure-md2html-error.patch
-# patches 100-149 for sap-netweaver-preconfigur
+Source4: https://gitlab.cee.redhat.com/bfinger/build-redhat.sap_install/-/raw/main/README.md
+Source5: https://gitlab.cee.redhat.com/bfinger/build-redhat.sap_install/-/raw/main/galaxy.yml
+Patch1: community.sap_install-shebang.patch
+Patch2: sap-hana-preconfigure-md2html-error.patch
 
 BuildArch: noarch
 
@@ -118,22 +132,24 @@ Collection artifact for %{name}. This package contains %{collection_namespace}-%
 %prep
 %setup -q -a1 -n auto-maintenance-%{mainid}
 
-# cp own galaxy.yml and rename the collection name correctly for Automation Hub and Galaxy
-mkdir .collections
-cp %{SOURCE5} galaxy.yml
-sed -i -e "s|namespace: redhat|namespace: %{collection_namespace}|" galaxy.yml
-# add correct version for Automation Hub and Galaxy
-sed -i -e "s|version: 1.0.0|version: %{collection_version}|" galaxy.yml
+# add correct version and namespace for Automation Hub and Galaxy
+cp %{SOURCE5} .
+sed -i -e "s|^namespace: .*|namespace: %{collection_namespace}|" galaxy.yml
+sed -i -e "s|^version: .*|version: %{collection_version}|" galaxy.yml
 
-pushd %{github_repo_sap_install}-%{commit_id_sap_install}/roles/sap_hana_preconfigure
-%patch50 -p1
+pushd %{github_repo_sap_install}-%{commit_id_sap_install}/
+%patch1 -p1
+%patch2 -p1
 popd
 
+# remove zero file and symlinks
+find . -type f -size 0 -delete
+find . -type l -delete
+
 pushd %{github_repo_sap_install}-%{commit_id_sap_install}/roles/
-# remove zero file
-rm -f sap_hana_preconfigure/tasks/RedHat_6/recommendations.yml
-# remove all SLES stuff and RHEL 6 stuff
-rm -rf sap_hana_preconfigure/tasks/SLES/
+# remove all SLES stuff and RHEL 5 stuff
+rm -rf */tasks/SLES/
+rm -f  */vars/SLES_15.yml
 rm -rf sap_hana_preconfigure/tasks/sapnote/1275776 # SLES - sapconf, saptune, etc
 rm -rf sap_hana_preconfigure/tasks/sapnote/1944799 # SLES - HANA install and config guidelines
 rm -f  sap_hana_preconfigure/tasks/sapnote/1944799.yml
@@ -145,57 +161,50 @@ rm -rf sap_hana_preconfigure/tasks/sapnote/2684254 # SLES 15 - OS settings for H
 rm -f  sap_hana_preconfigure/vars/RedHat_6.5.yml
 rm -f  sap_hana_preconfigure/vars/RedHat_6.6.yml
 rm -f  sap_hana_preconfigure/vars/RedHat_6.7.yml
-rm -f  sap_hana_preconfigure/vars/SLES_15.yml
 popd
 
 %build
-sh md2html.sh \
-%{github_repo_sap_install}-%{commit_id_sap_install}/roles/sap_general_preconfigure/README.md \
-%{github_repo_sap_install}-%{commit_id_sap_install}/roles/sap_hana_preconfigure/README.md \
-%{github_repo_sap_install}-%{commit_id_sap_install}/roles/sap_netweaver_preconfigure/README.md
-
-for role in %{rolename1} %{rolename2} %{rolename3} %{rolename4} ; do
-    new_role="$(echo ${role/sap-/} | tr '-' '_')"
-    python3 lsr_role2collection.py --role "$role" \
-        --src-path %{github_repo_sap_install}-%{commit_id_sap_install}/roles/"$role" \
-        --src-owner %{src_owner} \
-        --dest-path .collections \
-        --readme %{SOURCE4} \
-        --namespace %{collection_namespace} \
-        --collection %{collection_name} \
-        --new-role "$new_role" \
-        --extra-mapping "timesync:redhat.rhel_system_roles.timesync,storage:redhat.rhel_system_roles.storage,sap-preconfigure:sap.rhel.preconfigure,sap-hana-preconfigure:sap.rhel.hana_preconfigure,sap-netweaver-preconfigure:sap.rhel.netweaver_preconfigure" 
-done
-
-rm -f .collections/ansible_collections/%{collection_namespace}/%{collection_name}/tests/sanity/ignore-2.9.txt
-# Merge .sanity-ansible-ignore-2.9-ROLENAME.txt into tests/sanity/ignore-2.9.txt
+%if %{with html}
+readmes=""
 for role in %{rolenames}; do
-    if [ -f .collections/ansible_collections/%{collection_namespace}/%{collection_name}/.sanity-ansible-ignore-2.9-"$role".txt ];
-    then
-      cat .collections/ansible_collections/%{collection_namespace}/%{collection_name}/.sanity-ansible-ignore-2.9-"$role".txt \
-        >> .collections/ansible_collections/%{collection_namespace}/%{collection_name}/tests/sanity/ignore-2.9.txt
-      rm -f .collections/ansible_collections/%{collection_namespace}/%{collection_name}/.sanity-ansible-ignore-*-"$role".txt
-    fi
+    readmes="${readmes} %{github_repo_sap_install}-%{commit_id_sap_install}/roles/$role/README.md"
 done
+sh md2html.sh $readmes
+%endif
 
-# removing dot files/dirs
-rm -rf .collections/ansible_collections/%{collection_namespace}/%{collection_name}/.[A-Za-z]*
+# create dest-path
+mkdir .collections
+
+for role in %{rolenames} ; do
+LANG=en_US.utf-8 LC_ALL=en_US.utf-8 python3 lsr_role2collection.py --role "$role" \
+    --src-path %{github_repo_sap_install}-%{commit_id_sap_install}/roles/"$role" \
+    --src-owner %{src_owner} \
+    --dest-path .collections \
+    --readme %{SOURCE4} \
+    --namespace %{collection_namespace} \
+    --collection %{collection_name} \
+    --new-role "$new_role"
+done
 
 cp -p galaxy.yml .collections/ansible_collections/%{collection_namespace}/%{collection_name}
 
 %install
-mkdir -p $RPM_BUILD_ROOT%{_datadir}/ansible/roles \
-         $RPM_BUILD_ROOT%{_pkgdocdir}/sap_hana_preconfigure \
-         $RPM_BUILD_ROOT%{_pkgdocdir}/sap_general_preconfigure \
-         $RPM_BUILD_ROOT%{_pkgdocdir}/sap_netweaver_preconfigure \
-         $RPM_BUILD_ROOT%{_pkgdocdir}/sap_hana_install
+mkdir -p $RPM_BUILD_ROOT%{_datadir}/ansible/roles
 
-pushd %{github_repo_sap_install}-%{commit_id_sap_install}/roles/
-for f in sap_hana_preconfigure sap_general_preconfigure sap_netweaver_preconfigure sap_hana_install ; do
-  cp -pR $f $RPM_BUILD_ROOT%{_datadir}/ansible/roles/
-  install -m 644 ../LICENSE $f/README.md $RPM_BUILD_ROOT%{_pkgdocdir}/$f
+# create file selection for documents
+echo "%dir %{_pkgdocdir}" > files_section.txt
+for role in %{rolenames} ; do
+    mkdir -p $RPM_BUILD_ROOT%{_pkgdocdir}/$role
+    cp -pR %{github_repo_sap_install}-%{commit_id_sap_install}/roles/$role $RPM_BUILD_ROOT%{_datadir}/ansible/roles/
+    install -m 644 %{github_repo_sap_install}-%{commit_id_sap_install}/LICENSE \
+        %{github_repo_sap_install}-%{commit_id_sap_install}/roles/$role/README.md \
+        $RPM_BUILD_ROOT%{_pkgdocdir}/$role/
+%if %{with html}
+install -m 644 %{github_repo_sap_install}-%{commit_id_sap_install}/roles/$role/README.html \
+    $RPM_BUILD_ROOT%{_pkgdocdir}/$role/
+%endif
+    echo "%dir %{_pkgdocdir}/$role" >> files_section.txt
 done
-popd
 
 # install collection files
 pushd .collections/ansible_collections/%{collection_namespace}/%{collection_name}/
@@ -210,15 +219,13 @@ mv %{collection_namespace}-%{collection_name}-%{collection_version}.tar.gz $RPM_
 popd
 %endif
 
-%files
-%dir %{_pkgdocdir}
-%dir %{_pkgdocdir}/sap_general_preconfigure
-%dir %{_pkgdocdir}/sap_hana_preconfigure
-%dir %{_pkgdocdir}/sap_netweaver_preconfigure
-%dir %{_pkgdocdir}/sap_hana_install
+%files -f files_section.txt
 %dir %{_datadir}/ansible
 %dir %{_datadir}/ansible/roles
 %doc %{_pkgdocdir}/*/README.md
+%if %{with html}
+%{_pkgdocdir}/*/README.html
+%endif
 %license %{_pkgdocdir}/*/LICENSE
 %{_datadir}/ansible/roles/*
 %{ansible_collection_files}
@@ -229,8 +236,32 @@ popd
 %endif
 
 %changelog
+* Thu Jul 14 2022 Than Ngo <than@redhat.com> - 3.3.0-3
+- more fixes, update README.md
+Related: #2101373
+
+* Tue Jul 12 2022 Than Ngo <than@redhat.com> - 3.3.0-2
+- make the role Ansible 2.13 compliant
+- get rid of all the new ansible-lint 6.3.0 errors for preconfigure and sap_hana_install roles
+Resolves: #2101373
+
+* Mon Jul 04 2022 Than Ngo <than@redhat.com> - 3.3.0-1
+- Resolves: #2101373, include roles for setting up a two-node SAP HANA pacemaker cluster
+
+* Wed Jun 08 2022 Than Ngo <than@redhat.com> - 3.2.0-5
+- increase release
+Related: #2065407
+
+* Wed Jun 08 2022 Than Ngo <than@redhat.com> - 3.2.0-4
+- sap_hana_preconfigure: using wrong variable name
+- do not attempt to enable HANA repos for s390x
+- sap_general_preconfigure: fix variable inclusion for RHEL minor releases
+- sap_hana_preconfigure: Add vars for RHEL 9.1 managed nodes
+- sap_hana_preconfigure: Fix issue #154
+Related: #2065407
+
 * Sun Mar 13 2022 Than Ngo <than@redhat.com> - 3.2.0-3
-- Related: #2047282, new rebase
+- Resolves: #2065407, new rebase
 
 * Tue Feb 22 2022 Than Ngo <than@redhat.com> - 3.2.0-2
 - Related: #2047282, new rebase, fixed collection basename

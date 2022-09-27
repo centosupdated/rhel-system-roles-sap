@@ -1,7 +1,7 @@
 Red Hat Enterprise Linux System Roles for SAP Ansible Collection
 =====================================
 
-Red Hat Enterprise Linux System Roles for SAP is a set of roles for preparing Red Hat Enterprise Linux systems for the initial installation of SAP NetWeaver and SAP HANA, and for installing SAP HANA.
+Red Hat Enterprise Linux System Roles for SAP is a set of roles for preparing Red Hat Enterprise Linux systems for the initial installation of SAP NetWeaver and SAP HANA, for installing SAP HANA Scale-Up and Scale-Out, and for installing a SAP HANA Two-Node Scale-Up cluster.
 
 ## Dependencies
 
@@ -56,4 +56,8 @@ The modules and other plugins in this collection are private, used only internal
 
 <!--ts-->
   * sap_hana_install
+  * sap_ha_install_hana_hsr
+  * sap_ha_prepare_pacemaker
+  * sap_ha_install_pacemaker
+  * sap_ha_set_hana
 <!--te-->
