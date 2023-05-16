@@ -26,27 +26,25 @@
 # collection_version has to be increased by every rebuild
 # otherwise, it cannot be uploaded to Automation Hub and Galaxy
 # due to version conflict
-%define collection_version 1.1.1
+%define collection_version 1.2.1
 
 %global mainid e2a233f5a0cb68363798bf014b16552cca681bd0
-%global commit_id_sap_install a2c6785d02092bb9142d9f2c170ad4b097d1af2f
+%global commit_id_sap_install f0deb287aaa0fb7d992b95a04b14e263b6690c23
 %global rolename1 sap_general_preconfigure
 %global rolename2 sap_hana_preconfigure
 %global rolename3 sap_netweaver_preconfigure
 %global rolename4 sap_hana_install
-%global rolename5 sap_ha_set_hana
+%global rolename5 sap_ha_pacemaker_cluster
 %global rolename6 sap_ha_set_netweaver
 %global rolename7 sap_hostagent
 %global rolename8 sap_install_media_detect
 %global rolename9 sap_storage
 %global rolename10 sap_swpm
 %global rolename11 sap_ha_install_hana_hsr
-%global rolename12 sap_ha_prepare_pacemaker
-%global rolename13 sap_ha_install_pacemaker
 %global src_owner linux-system-roles
 %global github_repo_sap_install community.sap_install
-%global rolename_rhel %{rolename1} %{rolename2} %{rolename3} %{rolename4} %{rolename5} %{rolename11} %{rolename12} %{rolename13}
-%global rolename_community %{rolename_rhel} %{rolename1} %{rolename6} %{rolename7} %{rolename8} %{rolename9} %{rolename10}
+%global rolename_rhel %{rolename1} %{rolename2} %{rolename3} %{rolename4} %{rolename5} %{rolename10} %{rolename11}
+%global rolename_community %{rolename_rhel} %{rolename1} %{rolename6} %{rolename7} %{rolename8} %{rolename9}
 %if 0%{?fedora}
 %global rolenames %{rolename_community}
 %else
@@ -55,16 +53,15 @@
 
 Name: %{package_name}
 Summary: System Roles to configure RHEL for running SAP NetWeaver- or SAP HANA-based products
-Version: 3.3.0
+Version: 3.4.0
 Release: 3%{?dist}
 License: GPLv3+
 Url: https://github.com/berndfinger/community.sap_install
 Source0: https://github.com/linux-system-roles/auto-maintenance/archive/%{mainid}/auto-maintenance-%{mainid}.tar.gz
 Source1: https://github.com/berndfinger/%{github_repo_sap_install}/archive/%{commit_id_sap_install}/%{github_repo_sap_install}-%{commit_id_sap_install}.tar.gz
-Source4: https://gitlab.cee.redhat.com/bfinger/build-redhat.sap_install/-/raw/main/README.md
-Source5: https://gitlab.cee.redhat.com/bfinger/build-redhat.sap_install/-/raw/main/galaxy.yml
+# files/README.md, files/roles/sap_swpm/README.md from https://gitlab.cee.redhat.com/sap-linuxlab/prepare-redhat.sap_install
+Source2: prepare-redhat.sap_install-main.tar.bz2
 Patch1: community.sap_install-shebang.patch
-Patch2: sap-hana-preconfigure-md2html-error.patch
 
 BuildArch: noarch
 
@@ -130,16 +127,33 @@ Collection artifact for %{name}. This package contains %{collection_namespace}-%
 %endif
 
 %prep
-%setup -q -a1 -n auto-maintenance-%{mainid}
+%setup -q -a1 -a2 -n auto-maintenance-%{mainid}
 
 # add correct version and namespace for Automation Hub and Galaxy
-cp %{SOURCE5} .
+cp %{github_repo_sap_install}-%{commit_id_sap_install}/galaxy.yml .
 sed -i -e "s|^namespace: .*|namespace: %{collection_namespace}|" galaxy.yml
 sed -i -e "s|^version: .*|version: %{collection_version}|" galaxy.yml
 
+# update README.md and roles/sap_swpm/README.md
+cp prepare-redhat.sap_install-main/README.md %{github_repo_sap_install}-%{commit_id_sap_install}/
+cp prepare-redhat.sap_install-main/files/roles/sap_swpm/README.md %{github_repo_sap_install}-%{commit_id_sap_install}/roles/sap_swpm/README.md
+
 pushd %{github_repo_sap_install}-%{commit_id_sap_install}/
+# workaround for md2html error
+sed -i -e "s|for POWER ||g" roles/sap_hana_preconfigure/README.md
 %patch1 -p1
-%patch2 -p1
+
+# modify collection-requirements.yml, fedora.linux_system_roles -> redhat.rhel_system_roles
+for r in %{rolenames} ; do
+  yml=roles/${r}/meta/collection-requirements.yml
+  [ -f ${yml} ] && sed -i "s,fedora.linux_system_roles,redhat.rhel_system_roles," ${yml}
+done
+
+# modify defaults/main.yml, fedora.linux_system_roles -> redhat.rhel_system_roles
+for r in %{rolenames} ; do
+  yml=roles/${r}/defaults/main.yml
+  [ -f ${yml} ] && sed -i "s,system_roles_collection: 'fedora.linux_system_roles',system_roles_collection: 'redhat.rhel_system_roles'," ${yml}
+done
 popd
 
 # remove zero file and symlinks
@@ -169,7 +183,7 @@ readmes=""
 for role in %{rolenames}; do
     readmes="${readmes} %{github_repo_sap_install}-%{commit_id_sap_install}/roles/$role/README.md"
 done
-sh md2html.sh $readmes
+sh md2html.sh $readmes %{github_repo_sap_install}-%{commit_id_sap_install}/README.md
 %endif
 
 # create dest-path
@@ -180,7 +194,6 @@ LANG=en_US.utf-8 LC_ALL=en_US.utf-8 python3 lsr_role2collection.py --role "$role
     --src-path %{github_repo_sap_install}-%{commit_id_sap_install}/roles/"$role" \
     --src-owner %{src_owner} \
     --dest-path .collections \
-    --readme %{SOURCE4} \
     --namespace %{collection_namespace} \
     --collection %{collection_name} \
     --new-role "$new_role"
@@ -189,10 +202,17 @@ done
 cp -p galaxy.yml .collections/ansible_collections/%{collection_namespace}/%{collection_name}
 
 %install
-mkdir -p $RPM_BUILD_ROOT%{_datadir}/ansible/roles
+mkdir -p $RPM_BUILD_ROOT%{_datadir}/ansible/roles \
+         $RPM_BUILD_ROOT%{_pkgdocdir}
 
 # create file selection for documents
 echo "%dir %{_pkgdocdir}" > files_section.txt
+cp %{github_repo_sap_install}-%{commit_id_sap_install}/README.md $RPM_BUILD_ROOT%{_pkgdocdir}/
+%if %{with html}
+cp %{github_repo_sap_install}-%{commit_id_sap_install}/README.html $RPM_BUILD_ROOT%{_pkgdocdir}/
+%endif
+echo "%{_pkgdocdir}/README.*" >> files_section.txt
+
 for role in %{rolenames} ; do
     mkdir -p $RPM_BUILD_ROOT%{_pkgdocdir}/$role
     cp -pR %{github_repo_sap_install}-%{commit_id_sap_install}/roles/$role $RPM_BUILD_ROOT%{_datadir}/ansible/roles/
@@ -236,6 +256,18 @@ popd
 %endif
 
 %changelog
+* Mon Jan 30 2023 Than Ngo <than@redhat.com> - 3.4.0-3
+- Related: #2155876, rebase sap roles to version 1.2.1
+
+* Thu Jan 19 2023 Than Ngo <than@redhat.com> - 3.4.0-2
+- Related: #2155876, compat-sap-c++-10 is not available for RHEL 8.2 and earlier on hardware platform s390x
+
+* Wed Jan 11 2023 Than Ngo <than@redhat.com> - 3.4.0-1
+- Resolves: #2155876, rebase sap roles to version 1.2.0
+
+* Tue Nov 22 2022 Than Ngo <than@redhat.com> - 3.3.0-4
+- Resolves: #2142957, drop deprecated paramater for Ansible 2.14
+
 * Fri Jul 15 2022 Than Ngo <than@redhat.com> - 3.3.0-3
 - update galaxy.yml and README.md and url
 Related: #2103633
@@ -247,7 +279,6 @@ Resolves: #2103633
 
 * Mon Jul 04 2022 Than Ngo <than@redhat.com> - 3.3.0-1
 - Resolves: #2103633, include roles for setting up a two-node SAP HANA pacemaker cluster
-
 
 * Thu Jun 09 2022 Than Ngo <than@redhat.com> - 3.2.0-3
 - sap_hana_preconfigure: Add vars for RHEL 9.1 managed nodes
